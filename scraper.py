@@ -24,7 +24,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-__version__ = "0.0.1"
+__version__ = "0.0.3"
 
 # Configuration
 HERE = pathlib.Path(__file__).parent

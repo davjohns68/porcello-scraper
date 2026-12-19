@@ -6,7 +6,7 @@ Adapted from `topper-scraper` to monitor [Porcello Jewelers Men's Watches](https
 Unlike Topper Jewelers (which exposes a single Shopify `products.json` feed), Porcello Jewelers runs on WordPress (`inventory` custom post type) where all active Men's listings appear on `https://porcellos.com/watches/?type=Mens` and pricing/specs/post IDs live on each individual `/inventory/<slug>/` page.
 
 - **`scraper.py`** fetches the Men's catalog landing page, concurrently scrapes each watch's detail page (`post_id`, title, inferred brand/vendor, price, optional compare-at/sale price, MSRP, SKU, specs, and image), stores history in SQLite (`porcello.db`), detects price drops (**Special**), sold watches, and removed listings, and sends Discord webhook embeds.
-- **`app.py`** serves a dark glassmorphic Flask dashboard (default port `5002`) with **Active**, **Special**, **Sold**, and **Deleted** tabs.
+- **`app.py`** serves a dark glassmorphic Flask dashboard (default port `5003`) with **Active**, **Special**, **Sold**, and **Deleted** tabs.
 
 ## Setup
 ```bash
@@ -29,5 +29,5 @@ python3 scraper.py
 python3 app.py
 
 # Run web dashboard (production):
-gunicorn --bind 0.0.0.0:5002 --workers 2 app:app
+gunicorn --bind 0.0.0.0:5003 --workers 2 app:app
 ```

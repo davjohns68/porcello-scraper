@@ -1,24 +1,20 @@
 #!/usr/bin/env python3
+from contextlib import closing
 import pathlib
 import sqlite3
+import sys
 from flask import Flask, render_template_string, request
 
-HERE = pathlib.Path(__file__).parent
+HERE = pathlib.Path(__file__).resolve().parent
 DB_PATH = HERE / "porcello.db"
-__version__ = "0.0.1"
+__version__ = "0.0.3"
 
 app = Flask(__name__)
 
 
 def get_db():
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=10)
     conn.row_factory = sqlite3.Row
-    for col_def in ("compare_at_price REAL", "msrp REAL", "sku TEXT", "specs TEXT"):
-        try:
-            conn.execute(f"ALTER TABLE listings ADD COLUMN {col_def}")
-            conn.commit()
-        except sqlite3.OperationalError:
-            pass
     return conn
 
 
@@ -287,13 +283,19 @@ def index():
     if status not in ("active", "special", "sold", "deleted"):
         status = "active"
 
+    counts = {"active": 0, "special": 0, "sold": 0, "deleted": 0}
+    listings = []
+
+    if not DB_PATH.exists():
+        print(f"Database not found at {DB_PATH}", file=sys.stderr, flush=True)
+        return render_template_string(TEMPLATE, listings=listings, counts=counts, current_status=status)
+
     try:
-        with get_db() as conn:
+        with closing(get_db()) as conn:
             cursor = conn.cursor()
 
             cursor.execute("SELECT status, count(*) as count FROM listings GROUP BY status")
             counts_raw = cursor.fetchall()
-            counts = {"active": 0, "special": 0, "sold": 0, "deleted": 0}
             for row in counts_raw:
                 if row["status"] in counts:
                     counts[row["status"]] = row["count"]
@@ -326,7 +328,8 @@ def index():
                     (status,),
                 )
             listings = cursor.fetchall()
-    except sqlite3.OperationalError:
+    except sqlite3.OperationalError as exc:
+        print(f"SQLite error reading {DB_PATH}: {exc}", file=sys.stderr, flush=True)
         counts = {"active": 0, "special": 0, "sold": 0, "deleted": 0}
         listings = []
 
@@ -334,4 +337,4 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5002)
+    app.run(debug=True, host="0.0.0.0", port=5003)
